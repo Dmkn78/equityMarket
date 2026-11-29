@@ -1,6 +1,6 @@
 # Equity Arcade 🕯️
 
-Réviser **Equity markets & trading strategies** (CY Tech, B. Boulu-Reshef, chapitres 2, 3 et 4) en jouant.
+Réviser **Equity markets & trading strategies** (CY Tech, B. Boulu-Reshef, chapitres 1 à 4) en jouant.
 Le contenu vient des slides et des fiches *Visual Active Recall* ; le chapitre 4 s’arrête avant le CAPM (blocs A–D).
 
 ## Les jeux

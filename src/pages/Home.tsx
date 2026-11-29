@@ -19,7 +19,7 @@ export function Home() {
         <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-cyan text-xl shadow-lg shadow-accent/30">🕯️</div>
         <div className="flex-1">
           <h1 className="font-display text-xl leading-tight font-bold">Equity Arcade</h1>
-          <p className="text-xs text-ink-300">Equity markets & trading strategies · Ch. 2, 3, 4</p>
+          <p className="text-xs text-ink-300">Equity markets & trading strategies · Ch. 1 à 4</p>
         </div>
         <button
           onClick={state.toggleSound}
@@ -68,7 +68,7 @@ export function Home() {
       {/* Chapter filter */}
       <section className="mt-6">
         <h2 className="text-xs font-semibold tracking-widest text-ink-300 uppercase">Chapitres à réviser</h2>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {CHAPTERS.map((chapter) => {
             const active = state.chapters.includes(chapter.id)
             const mastery = chapterMastery(chapter.id, state.stats)

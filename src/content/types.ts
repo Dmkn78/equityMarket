@@ -4,7 +4,7 @@
  * the interface itself is in French.
  */
 
-export type ChapterId = 'ch2' | 'ch3' | 'ch4'
+export type ChapterId = 'ch1' | 'ch2' | 'ch3' | 'ch4'
 
 interface BaseItem {
   /** Unique, stable id, e.g. "ch2-mcq-014". Never reuse or renumber: progress is keyed on it. */

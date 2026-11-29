@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:single": "tsc -b && vite build --mode single",
-    "check:content": "node scripts/check-content.ts ch2 && node scripts/check-content.ts ch3 && node scripts/check-content.ts ch4",
+    "check:content": "node scripts/check-content.ts ch1 && node scripts/check-content.ts ch2 && node scripts/check-content.ts ch3 && node scripts/check-content.ts ch4",
     "lint": "oxlint src",
     "preview": "vite preview"
   },

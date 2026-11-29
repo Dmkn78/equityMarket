@@ -30,7 +30,7 @@ interface ProgressState {
   resetProgress: () => void
 }
 
-const ALL_CHAPTERS: ChapterId[] = ['ch2', 'ch3', 'ch4']
+const ALL_CHAPTERS: ChapterId[] = ['ch1', 'ch2', 'ch3', 'ch4']
 
 /** localStorage can throw (private mode, blocked storage): progress then simply lives in memory. */
 const safeStorage: StateStorage = {
@@ -126,7 +126,13 @@ export const useProgress = create<ProgressState>()(
     }),
     {
       name: 'equity-arcade-progress',
-      version: 1,
+      version: 2,
+      // v2 adds chapter 1: select it for players who saved a v1 selection.
+      migrate: (persisted, version) => {
+        const state = persisted as Partial<ProgressState>
+        if (version < 2) state.chapters = ['ch1', ...(state.chapters ?? ALL_CHAPTERS).filter((c) => c !== 'ch1')]
+        return state as ProgressState
+      },
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ celebration: _celebration, ...rest }) => rest,
     },

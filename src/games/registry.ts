@@ -24,7 +24,7 @@ export interface GameMode {
   tint: string
 }
 
-const ALL: ChapterId[] = ['ch2', 'ch3', 'ch4']
+const ALL: ChapterId[] = ['ch1', 'ch2', 'ch3', 'ch4']
 const TA: ChapterId[] = ['ch3']
 
 export const CATEGORIES: { id: Category; title: string; subtitle: string }[] = [

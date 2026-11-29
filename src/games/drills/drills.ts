@@ -1,41 +1,13 @@
 import type { ChapterId } from '../../content/types'
-import { formatNumber as fmt } from '../../lib/answers'
 import { pick, randInt, randStep, round } from '../../lib/random'
 import type { NumericQuestion } from '../engine/question'
+import { ch1Drills } from './ch1'
+import { fmt, pct, q, type Drill } from './helpers'
 
 /**
  * Procedurally generated calculation drills, built only on the formulas of the course
  * (chapter 4 stops before CAPM). Every call returns fresh numbers.
  */
-
-type Drill = () => NumericQuestion
-
-let serial = 0
-
-function q(
-  chapter: ChapterId,
-  topic: string,
-  prompt: string,
-  answer: number,
-  explanation: string,
-  options: { unit?: string; decimals?: number; tolerance?: number } = {},
-): NumericQuestion {
-  const decimals = options.decimals ?? 2
-  return {
-    type: 'numeric',
-    key: `drill-${serial++}`,
-    chapter,
-    topic,
-    prompt,
-    answer: round(answer, decimals),
-    unit: options.unit,
-    decimals,
-    tolerance: options.tolerance ?? Math.max(Math.abs(answer) * 0.01, 10 ** -decimals),
-    explanation,
-  }
-}
-
-const pct = (x: number) => `${fmt(x * 100)} %`
 
 // ───────────────────────────── Chapter 2 ─────────────────────────────
 
@@ -308,7 +280,7 @@ const ch4Drills: Drill[] = [
   },
 ]
 
-const DRILLS: Record<ChapterId, Drill[]> = { ch2: ch2Drills, ch3: ch3Drills, ch4: ch4Drills }
+const DRILLS: Record<ChapterId, Drill[]> = { ch1: ch1Drills, ch2: ch2Drills, ch3: ch3Drills, ch4: ch4Drills }
 
 /** A random drill from the selected chapters (chapter 3 has fewer formulas, so it is picked less often). */
 export function drillQuestion(chapters: readonly ChapterId[]): NumericQuestion {
