@@ -134,7 +134,7 @@ export function Home() {
           <span className="text-3xl">∫</span>
           <div className="min-w-0 flex-1">
             <p className="font-display font-semibold">Démos du cours</p>
-            <p className="text-[13px] leading-snug text-ink-300">Intégrale d’Itô · Évaluation des actifs contingents</p>
+            <p className="text-[13px] leading-snug text-ink-300">Intégrale d’Itô · Évaluation des actifs contingents · petits jeux</p>
           </div>
         </a>
       </section>

@@ -47,6 +47,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-
 <button id="m-demo" aria-pressed="true">Une démo du début à la fin</button>
 <button id="m-mix" aria-pressed="false">Toutes les étapes mélangées</button>
 <button id="m-rev" aria-pressed="false">À revoir (<span id="nrev">0</span>)</button>
+<button id="m-game" aria-pressed="false">Petits jeux</button>
 </nav>
 </div></header>
 
@@ -101,6 +102,28 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-
 .acts .sp{flex:1}
 .keys{font-size:13px;color:var(--mute);margin:14px 0 0}
 .done h2{font:700 28px/1.1 "Inter Tight",sans-serif;margin:0 0 8px}
+.gmenu{display:grid;gap:12px}
+.gcard{display:grid;gap:4px;text-align:left;padding:16px 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.gcard b{font:700 18px/1.3 "Inter Tight",Inter,sans-serif}.gcard span{color:var(--mute);font-size:15px}
+.gcard:hover{border-color:var(--board)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:var(--chalk)}
+.built{margin:6px 0 0;padding-left:28px;display:grid;gap:8px}
+.built li{background:var(--board);color:var(--chalk);border-radius:10px;padding:10px 14px;animation:up .2s ease-out}
+.built li b{color:var(--yel);font-size:14px}.built li.next{background:none;color:var(--mute);border:1px dashed var(--line);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.tile,.opt{text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:52px;font-size:15px}
+.tile:hover,.opt:not([disabled]):hover{border-color:var(--board)}
+.tile.bad{border-color:var(--warn);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ctxs{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 12px}
+.lab2{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--mute)}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.opt .num{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);font-size:13px;font-weight:600}
+.opt.good{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}.opt.badc{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.opt[disabled]{cursor:default}
 @media(max-width:600px){.acts button{flex:1 1 40%}.acts .sp{display:none}.keys{display:none}}
 </style>
 <section aria-live="polite">
@@ -301,11 +324,12 @@ const tex=el=>{if(window.renderMathInElement){try{renderMathInElement(el,{delimi
 
 function setMode(m){
   mode=m;
-  if(m==='demo')Q=cardsOf(di);
+  if(m==='game'){G=null}
+  else if(m==='demo')Q=cardsOf(di);
   else if(m==='mix')Q=shuffle(all().filter(c=>c.t!=='en'));
   else Q=all().filter(c=>S.r[key(c)]);
   pos=0;shown=false;
-  for(const b of ['demo','mix','rev'])$('m-'+b).setAttribute('aria-pressed',String(b===m));
+  for(const b of ['demo','mix','rev','game'])$('m-'+b).setAttribute('aria-pressed',String(b===m));
   render();
 }
 
@@ -326,9 +350,95 @@ function back(c){
   return `<p class="lab">${s.n}</p><div>${s.a}</div><p class="why"><b>Pourquoi :</b> ${s.w}</p>`;
 }
 
+/* ---------- Petits jeux ---------- */
+let G=null;
+const GN={order:'Remets la démo dans l’ordre',gap:'L’étape manquante',why:'La bonne justification'};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const steps=()=>inCh().flatMap(i=>D[i].s.map((s,k)=>({di:i,k,s})));
+const gbest=()=>{S.g=S.g||{};return S.g};
+function distract(right,pool,f,n=3){
+  const seen=new Set([f(right)]),out=[];
+  for(const x of shuffle(pool.slice())){const v=f(x);if(!seen.has(v)){seen.add(v);out.push(x)}if(out.length===n)break}
+  return out;
+}
+function startOrder(i,face){const d=D[i];G={type:'order',di:i,face:face||(G&&G.face)||'n',left:shuffle(d.s.map((_,k)=>k)),placed:[],err:0,bad:-1,t0:Date.now()}}
+function makeQ(type){
+  const pool=steps();
+  if(type==='gap'){
+    const ok=pool.filter(x=>x.k>0);const r=pick(ok);const d=D[r.di];
+    const same=d.s.map((s,k)=>({di:r.di,k,s})).filter(x=>x.k!==r.k);
+    const ds=distract(r,same.concat(pool.filter(x=>x.di!==r.di)),x=>x.s.a);
+    return {r,opts:shuffle([r,...ds]),ans:null};
+  }
+  const r=pick(pool);
+  const ds=distract(r,pool,x=>x.s.w);
+  return {r,opts:shuffle([r,...ds]),ans:null};
+}
+function startQuiz(type){G={type,n:8,i:0,score:0,q:makeQ(type)}}
+function gameMenu(){
+  const b=gbest(),d=D[di],ob=(b.order||{})[d.id];
+  return `<div class="gmenu"><p class="src">Pour les moments de fatigue : pas besoin de rédiger, on reconnaît et on remet en ordre. Chapitre : ${CH[chap].t}.</p>
+  <button class="gcard" data-g="order"><b>${GN.order}</b><span>Les étapes de « ${title(d)} » sont mélangées : touche-les dans l’ordre de la démo. Choisis une autre démo dans la liste.${ob!=null?` Record : ${ob} erreur${ob>1?'s':''}.`:''}</span></button>
+  <button class="gcard" data-g="gap"><b>${GN.gap}</b><span>L’étape d’avant, l’étape d’après : laquelle va au milieu ? 8 questions.${b.gap!=null?` Record : ${b.gap}/8.`:''}</span></button>
+  <button class="gcard" data-g="why"><b>${GN.why}</b><span>Une étape s’affiche : pourquoi a-t-on le droit de l’écrire ? 8 questions.${b.why!=null?` Record : ${b.why}/8.`:''}</span></button></div>`;
+}
+function renderGame(){
+  if(!G){card.innerHTML=`<div class="meta"><b>Petits jeux</b><span>${CH[chap].t}</span></div>`+gameMenu();tex(card);
+    card.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;if(g==='order')startOrder(di);else startQuiz(g);renderGame()});return}
+  const back=`<button id="gback">← Jeux</button>`;
+  if(G.type==='order'){
+    const d=D[G.di],n=d.s.length,done=G.placed.length===n;
+    const face=k=>G.face==='n'?`<b>${d.s[k].n}</b>`:`<div>${d.s[k].a}</div>`;
+    let h=`<div class="meta"><b>${GN.order}</b><span>${title(d)} · ${G.placed.length}/${n} · ${G.err} erreur${G.err>1?'s':''}</span></div>`;
+    h+=`<div class="seg" role="group" aria-label="Cartes"><button data-f="n" aria-pressed="${G.face==='n'}">Cartes : titres d’étapes</button><button data-f="a" aria-pressed="${G.face==='a'}">Cartes : formules</button></div>`;
+    h+=`<details class="ctx"><summary>Énoncé</summary><div class="enonce">${d.en}</div></details>`;
+    h+=`<ol class="built">${G.placed.map(k=>`<li><b>${d.s[k].n}</b><div>${d.s[k].a}</div></li>`).join('')}${done?'':`<li class="next">Étape ${G.placed.length+1} : touche la bonne carte ci-dessous</li>`}</ol>`;
+    if(done){
+      const sec=Math.round((Date.now()-G.t0)/1000),b=gbest();b.order=b.order||{};const rec=b.order[d.id]==null||G.err<b.order[d.id];if(rec)b.order[d.id]=G.err;save();
+      const l=inCh(),nx=l[l.indexOf(G.di)+1];
+      h+=`<div class="board"><p class="lab">Démo reconstruite</p><div>${G.err===0?'Sans aucune erreur.':`${G.err} erreur${G.err>1?'s':''}.`} En ${sec} s.${rec?' Nouveau record pour cette démo.':''}</div></div>
+      <div class="acts">${back}<span class="sp"></span><button id="gre">Rejouer</button>${G.face==='n'?'<button id="gharder">Version formules</button>':''}${nx!=null?'<button class="main" id="gnext">Démo suivante</button>':''}</div>`;
+    }else{
+      h+=`<p class="step">Cartes restantes</p><div class="tiles">${G.left.map(k=>`<button class="tile${k===G.bad?' bad':''}" data-k="${k}">${face(k)}</button>`).join('')}</div><div class="acts">${back}</div>`;
+    }
+    card.innerHTML=h;tex(card);G.bad=-1;
+    card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;
+      if(k===G.placed.length){G.placed.push(k);G.left=G.left.filter(x=>x!==k)}else{G.err++;G.bad=k}renderGame()});
+    card.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{startOrder(G.di,b.dataset.f);renderGame()});
+    if($('gre'))$('gre').onclick=()=>{startOrder(G.di);renderGame()};
+    if($('gharder'))$('gharder').onclick=()=>{startOrder(G.di,'a');renderGame()};
+    if($('gnext'))$('gnext').onclick=()=>{const l=inCh();di=l[l.indexOf(G.di)+1];startOrder(di);renderList();renderGame()};
+  }else{
+    if(G.i>=G.n){const b=gbest(),rec=b[G.type]==null||G.score>b[G.type];if(rec)b[G.type]=G.score;save();
+      card.innerHTML=`<div class="meta"><b>${GN[G.type]}</b><span>${CH[chap].t}</span></div><div class="done"><h2>${G.score}/${G.n}</h2><p>${rec?'Nouveau record.':`Record : ${b[G.type]}/${G.n}.`}</p><div class="acts">${back}<span class="sp"></span><button class="main" id="gre">Rejouer</button></div></div>`;
+      $('gback').onclick=()=>{G=null;renderGame()};$('gre').onclick=()=>{startQuiz(G.type);renderGame()};return}
+    const q=G.q,r=q.r,d=D[r.di];
+    let h=`<div class="meta"><b>${GN[G.type]}</b><span>Question ${G.i+1}/${G.n} · ${G.score} bonne${G.score>1?'s':''} réponse${G.score>1?'s':''}</span></div><p class="src">${title(d)}</p>`;
+    if(G.type==='gap'){
+      h+=`<div class="ctxs"><p class="lab2">Étape d’avant : ${d.s[r.k-1].n}</p><div>${d.s[r.k-1].a}</div></div><p class="q">Quelle étape vient ensuite ?</p>`;
+    }else{
+      h+=`<div class="ctxs"><p class="lab2">${r.s.n}</p><div>${r.s.a}</div></div><p class="q">Pourquoi a-t-on le droit d’écrire ça ?</p>`;
+    }
+    h+=`<div class="opts">${q.opts.map((o,j)=>{let c='';if(q.ans!=null){if(o===r)c=' good';else if(j===q.ans)c=' badc'}
+      return `<button class="opt${c}" data-o="${j}"${q.ans!=null?' disabled':''}><span class="num">${j+1}</span><div>${G.type==='gap'?o.s.a:o.s.w}</div></button>`}).join('')}</div>`;
+    if(q.ans!=null){
+      const ok=q.opts[q.ans]===r;
+      h+=`<div class="board"><p class="lab">${ok?'Bien vu':'Pas tout à fait'}</p><div>${G.type==='gap'?`<b>${r.s.n}</b> — ${r.s.w}`:`L’étape « ${r.s.n} » de cette démo.`}${G.type==='gap'&&d.s[r.k+1]?`<br>Et juste après : ${d.s[r.k+1].n}.`:''}</div></div>`;
+      h+=`<div class="acts">${back}<span class="sp"></span><button class="main" id="gnq">${G.i+1<G.n?'Question suivante':'Voir le score'}</button></div>`;
+    }else h+=`<div class="acts">${back}</div>`;
+    card.innerHTML=h;tex(card);
+    card.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+    if($('gnq'))$('gnq').onclick=nextQ;
+  }
+  if($('gback'))$('gback').onclick=()=>{G=null;renderGame()};
+}
+function answer(j){if(!G||!G.q||G.q.ans!=null)return;G.q.ans=j;if(G.q.opts[j]===G.q.r)G.score++;renderGame()}
+function nextQ(){G.i++;if(G.i<G.n)G.q=makeQ(G.type);renderGame()}
+
 function render(){
   $('nrev').textContent=all().filter(c=>S.r[key(c)]).length;
   renderList();
+  if(mode==='game'){renderGame();return}
   if(!Q.length){
     card.innerHTML=`<div class="done"><h2>Rien à revoir pour l'instant</h2><p>Les cartes que tu marques « À revoir » s'ajoutent ici.</p><div class="acts"><button class="main" id="go-demo">Reprendre une démo</button></div></div>`;
     $('go-demo').onclick=()=>setMode('demo');return;
@@ -368,10 +478,10 @@ function mark(v){
 function renderList(){
   $('list').innerHTML=inCh().map(i=>{const d=D[i];
     const n=d.s.length,ok=d.s.filter((_,j)=>S.k[d.id+':st'+j]).length;
-    return `<li><button data-i="${i}" aria-current="${mode==='demo'&&i===di}"><span class="t">${title(d)}</span><span class="m"><span>poly p. ${d.p} · ${d.st}</span><span>${ok}/${n}</span></span><span class="bar"><i style="width:${ok/n*100}%"></i></span></button></li>`}).join('');
+    return `<li><button data-i="${i}" aria-current="${(mode==='demo'||mode==='game')&&i===di}"><span class="t">${title(d)}</span><span class="m"><span>poly p. ${d.p} · ${d.st}</span><span>${ok}/${n}</span></span><span class="bar"><i style="width:${ok/n*100}%"></i></span></button></li>`}).join('');
   tex($('list'));
 }
-$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;di=+b.dataset.i;setMode('demo');card.scrollIntoView({block:'start',behavior:'smooth'})});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;di=+b.dataset.i;if(mode==='game'){startOrder(di);renderList();renderGame()}else setMode('demo');card.scrollIntoView({block:'start',behavior:'smooth'})});
 function setChap(c,push){
   if(!CH[c])c='ito';
   chap=c;di=inCh()[0];
@@ -379,13 +489,14 @@ function setChap(c,push){
   $('lh').textContent=`Les ${inCh().length} démonstrations : ${CH[c].t}`;
   for(const b of document.querySelectorAll('#chaps button'))b.setAttribute('aria-pressed',String(b.dataset.c===c));
   if(push){try{history.replaceState(null,'','#'+HASH[c])}catch(e){location.hash=HASH[c]}}
-  setMode(mode==='demo'?'demo':mode);
+  setMode(mode);
 }
 $('chaps').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b&&b.dataset.c!==chap)setChap(b.dataset.c,true)});
 window.addEventListener('hashchange',()=>{const c=location.hash.slice(1)===HASH.aac?'aac':'ito';if(c!==chap)setChap(c,false)});
 $('m-demo').onclick=()=>setMode('demo');
 $('m-mix').onclick=()=>setMode('mix');
 $('m-rev').onclick=()=>setMode('rev');
+$('m-game').onclick=()=>setMode('game');
 $('reset').onclick=()=>{
   if(!armed){armed=true;$('reset').textContent='Confirmer : tout effacer';setTimeout(()=>{armed=false;$('reset').textContent='Effacer ma progression'},4000);return}
   S={k:{},r:{}};save();armed=false;$('reset').textContent='Effacer ma progression';setMode(mode==='rev'?'demo':mode);
@@ -393,6 +504,7 @@ $('reset').onclick=()=>{
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const onCtl=e.target.closest&&e.target.closest('button,summary,a,input,select');
+  if(mode==='game'){if(G&&G.q&&G.q.ans==null&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(G&&G.q&&G.q.ans!=null&&e.key==='Enter'&&!onCtl)nextQ();return}
   if((e.key===' '||e.key==='Enter')&&!onCtl&&!shown){e.preventDefault();reveal();return}
   if(e.key==='ArrowLeft'&&pos>0){pos--;shown=false;render();return}
   if(!shown||pos>=Q.length)return;
