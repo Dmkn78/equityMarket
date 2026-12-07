@@ -123,6 +123,22 @@ export function Home() {
         )
       })}
 
+      {/* Separate static page (public/calcul-stochastique/), not part of the Equity question banks */}
+      <section className="mt-7">
+        <h2 className="font-display text-lg font-semibold">Calcul stochastique</h2>
+        <p className="text-xs text-ink-300">Flashcards pour reconstruire les démonstrations du cours de T. Guillaume</p>
+        <a
+          href="./calcul-stochastique/"
+          className="mt-3 flex items-center gap-3 rounded-2xl border border-ink-600/70 bg-gradient-to-br from-emerald-500/20 to-ink-800 p-4 transition hover:-translate-y-0.5 hover:border-ink-400 hover:shadow-lg active:scale-[0.99]"
+        >
+          <span className="text-3xl">∫</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display font-semibold">Démos du cours</p>
+            <p className="text-[13px] leading-snug text-ink-300">Intégrale d’Itô · Évaluation des actifs contingents</p>
+          </div>
+        </a>
+      </section>
+
       <footer className="mt-10 text-center text-xs text-ink-400">
         <p>Contenu tiré du cours (slides + fiches Visual Active Recall). Chapitre 4 : jusqu’au DDM, sans le CAPM.</p>
         <p className="mt-1">Ta progression reste dans ce navigateur.</p>

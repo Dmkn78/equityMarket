@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Démos du cours — calcul stochastique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE: un cours au tableau, sobre et précis, pour réviser vite.
+   IDEA: la fiche bristol (question) qu'on retourne pour voir le tableau noir (réponse).
+   PICTURE: la carte elle-même, en haut, avec son panneau ardoise.
+   COLOUR and TYPE: ardoise verte, craie blanche, craie jaune ; Inter Tight, Inter, Source Serif 4 pour les énoncés.
+   LAYOUT: bandeau ardoise, carte à droite, liste des 11 démos à gauche (dessous sur téléphone). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#14201c,#e6ece9);--mute:light-dark(#5a6a64,#9aaaa3);--line:light-dark(#dce3e0,#27322e);--card:light-dark(#fbfcfb,#161f1c);--board:light-dark(#1e3a32,#1d3730);--chalk:#eef3ef;--yel:#f2cf5b;--warn:light-dark(#b2401c,#ff8d68);--ok:light-dark(#1d6e47,#62cf98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--board);color:var(--chalk);padding:clamp(22px,3.4vw,40px) max(5vw,16px) 0}
+.top .in{max-width:1240px;margin:auto}
+.back{display:inline-flex;align-items:center;min-height:44px;color:#c9d6cf;text-decoration:none;font-size:14px;margin:-10px 0 6px}.back:hover{color:var(--chalk);text-decoration:underline}
+.top h1{font:700 clamp(28px,4vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 8px;text-wrap:balance}
+.top p{margin:0;color:#c9d6cf;max-width:62ch}
+.chaps{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chaps button{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(238,243,239,.35);background:transparent;color:var(--chalk);font-weight:600}
+.chaps button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#1b2a24}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.modes button{background:transparent;color:var(--chalk);border:0;border-radius:10px 10px 0 0;padding:12px 16px;min-height:44px;font-weight:600}
+.modes button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.modes button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.08)}
+</style>
+<header class="top"><div class="in">
+<a class="back" href="../">← Equity Arcade</a>
+<h1>Reconstruire les démos du cours</h1>
+<p id="sub">Calcul stochastique (T. Guillaume) · chaque démo part de l'énoncé du prof, puis se reconstruit étape par étape.</p>
+<nav class="chaps" id="chaps" aria-label="Chapitre"><button data-c="ito" aria-pressed="true">Intégrale d'Itô</button><button data-c="aac" aria-pressed="false">Évaluation des actifs contingents</button></nav>
+<nav class="modes" aria-label="Mode de révision">
+<button id="m-demo" aria-pressed="true">Une démo du début à la fin</button>
+<button id="m-mix" aria-pressed="false">Toutes les étapes mélangées</button>
+<button id="m-rev" aria-pressed="false">À revoir (<span id="nrev">0</span>)</button>
+</nav>
+</div></header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;padding:clamp(20px,3vw,36px) max(5vw,16px) 48px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.list{order:2}}
+.list h2{font:600 15px/1.3 Inter,sans-serif;color:var(--mute);margin:4px 0 10px}
+.list ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.list button{width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:9px 12px;color:var(--ink);min-height:44px;display:grid;gap:3px}
+.list button:hover{border-color:var(--line)}
+.list button[aria-current=true]{background:var(--card);border-color:var(--line)}
+.list .t{font-weight:600;font-size:15px;line-height:1.3}
+.list .m{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+.reset{margin-top:14px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px;padding:0 4px}
+</style>
+<main class="wrap">
+<aside class="list"><h2 id="lh">Les démonstrations du cours</h2><ol id="list"></ol><button class="reset" id="reset">Effacer ma progression</button></aside>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(10,30,25,.45);padding:clamp(18px,3vw,32px)}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.meta b{color:var(--ink);font-size:15px}
+.prog{height:3px;background:var(--line);border-radius:3px;margin:-13px 0 18px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--board);transition:width .25s}
+.src{font-size:13px;color:var(--mute);margin:0 0 8px;font-style:italic}
+.enonce{font:17px/1.6 "Source Serif 4",Georgia,serif}
+.enonce p{margin:0 0 .6em}
+.ctx{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;font-size:15px}
+.ctx summary{padding:10px 14px;min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-weight:500}
+.ctx>div,.ctx>ol{padding:0 14px 12px;margin:0}
+.ctx ol{padding-left:34px}
+.ctx li{margin-bottom:8px}
+.step{font-size:13px;color:var(--mute);margin:18px 0 4px}
+.q{font:600 clamp(18px,2.2vw,21px)/1.4 Inter,sans-serif;margin:0 0 6px;text-wrap:pretty}
+.trapl{font-size:13px;font-weight:600;color:var(--warn);margin:0 0 6px}
+.hint{font-size:15px;color:var(--mute)}
+.board{background:var(--board);color:var(--chalk);border-radius:12px;padding:clamp(16px,2.4vw,24px);margin-top:18px;animation:up .25s ease-out}
+.board .lab{color:var(--yel);font-weight:600;font-size:14px;margin:0 0 6px}
+.board .lab+div{margin-bottom:12px}
+.board .why{margin:12px 0 0;color:#d3ded8;font-size:15px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px}
+.board .why b{color:var(--yel);font-weight:600}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.acts button{min-height:46px;border-radius:10px;padding:10px 18px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.acts .main{background:var(--board);color:var(--chalk);border-color:var(--board)}
+.acts .ko{border-color:var(--warn);color:var(--warn)}
+.acts .okb{background:var(--ok);border-color:var(--ok);color:#fff}
+:root[data-theme=dark] .acts .okb{color:#0f1513}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .acts .okb{color:#0f1513}}
+.acts .sp{flex:1}
+.keys{font-size:13px;color:var(--mute);margin:14px 0 0}
+.done h2{font:700 28px/1.1 "Inter Tight",sans-serif;margin:0 0 8px}
+@media(max-width:600px){.acts button{flex:1 1 40%}.acts .sp{display:none}.keys{display:none}}
+</style>
+<section aria-live="polite">
+<div class="card" id="card"><p>Chargement des cartes…</p></div>
+<p class="keys">Clavier : Espace pour retourner · → ou 1 « Je savais » · 2 « À revoir » · ← carte précédente</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const R=String.raw;
+const SETUP=R`<p>Soit $B(t)$ un mouvement brownien défini sur un espace de probabilité filtré $(\Omega,\mathcal F,\mathcal F_t,\mathbb P)$ et soit $(t_0=0,t_1,\ldots,t_n=T)$ une subdivision de $[0,T]$. On note $\Delta_iB=B(t_{i+1})-B(t_i)$.</p>`;
+const ALEA=R`<p>Soit $X^{(n)}(t)=\sum_{i=0}^{n-1}\phi_i\,\mathbf 1_{[t_i,t_{i+1}[}(t)$ un processus simple, où les $\phi_i$ sont des variables aléatoires telles que :<br>(i) chaque $\phi_i$ est de carré intégrable : $E[\phi_i^2]<\infty$ ;<br>(ii) chaque $\phi_i$ est $\mathcal F_{t_i}$-mesurable, et $B$ est un mouvement brownien pour la filtration $(\mathcal F_t)$.</p>`;
+
+const D=[
+{id:'espvar',t:'Intégrale discrète déterministe : loi, espérance, variance',p:'3',nt:'41–42',st:'Cours',src:'Poly p. 3 — définition du cours, posée en question',
+en:SETUP+R`<p>Si $X^{(n)}$ est un processus simple déterministe continu à droite, $X^{(n)}(t)=\sum_{i=0}^{n-1}c_i\,\mathbf 1_{[t_i,t_{i+1}[}(t)$, où chaque $c_i$ est une constante, alors l'intégrale d'Itô $I_T(X^{(n)})$ de $X^{(n)}$ sur une partition à $n$ points de $[0,T]$ est définie par : $$I_T(X^{(n)})=\sum_{i=0}^{n-1}c_i\,\big(B(t_{i+1})-B(t_i)\big).$$</p><p>Montrer que $I_T(X^{(n)})$ est une variable aléatoire normale, et calculer son espérance et sa variance.</p>`,
+but:R`$$I_T(X^{(n)})\sim\mathcal N\Big(0,\ \sum_{i=0}^{n-1}c_i^2\,(t_{i+1}-t_i)\Big)$$`,
+cle:R`Les coefficients sont déterministes : $I_T$ est une combinaison linéaire de gaussiennes indépendantes.`,
+s:[
+{n:'Loi des accroissements',q:R`De quoi est faite la somme ? Donne la loi des accroissements et leur lien entre eux.`,a:R`$$B(t_{i+1})-B(t_i)\sim\mathcal N(0,\,t_{i+1}-t_i)$$ et ces accroissements sont indépendants entre eux.`,w:R`Définition du mouvement brownien : accroissements gaussiens, centrés, de variance égale à la durée, indépendants sur des intervalles disjoints.`},
+{n:'Loi normale',q:R`Pourquoi $I_T(X^{(n)})$ est-elle gaussienne ?`,a:R`$I_T(X^{(n)})$ est une combinaison linéaire, à coefficients $c_i$ déterministes, de gaussiennes indépendantes : elle est gaussienne.`,w:R`Les accroissements forment un vecteur gaussien (composantes indépendantes) ; toute combinaison linéaire d'un vecteur gaussien est gaussienne.`},
+{n:'Espérance',q:R`Calcule l'espérance.`,a:R`$$E[I_T(X^{(n)})]=\sum_{i=0}^{n-1}c_i\,E\big[B(t_{i+1})-B(t_i)\big]=0$$`,w:R`Linéarité de l'espérance ; les $c_i$ sont des constantes ; chaque accroissement est centré.`},
+{n:'Variance',q:R`Calcule la variance. Quelle propriété fait disparaître les termes croisés ?`,a:R`$$\operatorname{Var}(I_T(X^{(n)}))=\sum_{i=0}^{n-1}c_i^2\operatorname{Var}\big(B(t_{i+1})-B(t_i)\big)=\sum_{i=0}^{n-1}c_i^2\,(t_{i+1}-t_i)$$`,w:R`Accroissements indépendants, donc covariances nulles : la variance de la somme est la somme des variances. Et $\operatorname{Var}(cY)=c^2\operatorname{Var}(Y)$.`},
+{n:'Conclusion',q:R`Conclus, et relie la variance à une intégrale en temps.`,a:R`$$I_T(X^{(n)})\sim\mathcal N\Big(0,\ \sum_{i}c_i^2(t_{i+1}-t_i)\Big),\qquad \sum_i c_i^2(t_{i+1}-t_i)=\int_0^T X^{(n)}(t)^2\,dt$$`,w:R`$X^{(n)}$ vaut $c_i$ sur $[t_i,t_{i+1}[$ : l'intégrale de son carré est une somme de rectangles. C'est déjà l'isométrie, dans le cas déterministe.`}],
+tr:[
+{f:R`Les notes manuscrites passent de $\sum_{i=0}^{n-1}$ à $\sum_{i=1}^{n}$ entre la page 41 et la page 42.`,b:R`Garde les mêmes bornes partout : $i$ va de $0$ à $n-1$, et l'accroissement est $B(t_{i+1})-B(t_i)$.`},
+{f:R`Réutiliser « c'est une loi normale » quand les coefficients sont des variables aléatoires $\phi_i$.`,b:R`Faux en général : le poly le dit, l'intégrale discrète d'un processus simple aléatoire « n'est plus normalement distribuée » ($\phi_i\,\Delta_iB$ n'est pas gaussien). On calcule alors espérance et variance par conditionnement.`},
+{f:R`Le poly dit « combinaison linéaire de variables aléatoires normales deux à deux indépendantes ».`,b:R`Pour conclure à une loi normale, il faut l'indépendance de toute la famille (indépendance mutuelle), pas seulement deux à deux. Les accroissements browniens sur des intervalles disjoints sont bien mutuellement indépendants : écris-le comme ça.`}]},
+
+{id:'mart',t:'Propriété de martingale en discret',p:'3 et 5',nt:'42',st:'Cours',src:'Poly p. 3 (« il est facile de voir que… ») et p. 5, posée en question',
+en:SETUP+R`<p>Soit $X^{(n)}(t)=\sum_{i=0}^{n-1}c_i\,\mathbf 1_{[t_i,t_{i+1}[}(t)$ un processus simple déterministe, et, pour $m\le n$, $$I_{t_m}(X^{(n)})=\sum_{i=0}^{m-1}c_i\,\big(B(t_{i+1})-B(t_i)\big).$$</p><p>Montrer que $I_T(X^{(n)})$ est une martingale pour $\mathcal F_t$, c'est-à-dire que, pour tout $m\le n$, $$E\big[I_{t_m}(X^{(n)})\mid\mathcal F_{t_{m-1}}\big]=I_{t_{m-1}}(X^{(n)}).$$ Que change le cas d'un processus simple aléatoire ?</p>`,
+but:R`Intégrabilité, adaptation et $E\big[I_{t_m}\mid\mathcal F_{t_{m-1}}\big]=I_{t_{m-1}}$.`,
+cle:R`« Décomposer en 2 temps » : le passé, déjà connu, plus le dernier accroissement, centré et indépendant du passé.`,
+s:[
+{n:'Les 3 conditions',q:R`Que faut-il vérifier pour une martingale ? Règle rapidement les deux premières conditions.`,a:R`(i) $E|I_{t_m}|<\infty$ ; (ii) $I_{t_m}$ est $\mathcal F_{t_m}$-mesurable ; (iii) $E[I_{t_m}\mid\mathcal F_{t_{m-1}}]=I_{t_{m-1}}$.<br>Ici (i) : variable gaussienne, donc intégrable ; (ii) : elle ne dépend que de $B$ jusqu'à $t_m$.`,w:R`Définition d'une martingale : intégrabilité, adaptation, propriété conditionnelle.`},
+{n:'Découper',q:R`Comment écrire $I_{t_m}$ à partir de $I_{t_{m-1}}$ ?`,a:R`$$I_{t_m}(X^{(n)})=I_{t_{m-1}}(X^{(n)})+c_{m-1}\,\big(B(t_m)-B(t_{m-1})\big)$$`,w:R`On isole le dernier terme de la somme : tous les autres forment $I_{t_{m-1}}$.`},
+{n:'Le passé',q:R`Que vaut l'espérance conditionnelle du premier bloc ?`,a:R`$$E\big[I_{t_{m-1}}(X^{(n)})\mid\mathcal F_{t_{m-1}}\big]=I_{t_{m-1}}(X^{(n)})$$`,w:R`$I_{t_{m-1}}$ ne dépend que de $B$ jusqu'à $t_{m-1}$ : il est $\mathcal F_{t_{m-1}}$-mesurable et sort de l'espérance conditionnelle.`},
+{n:'Le dernier accroissement',q:R`Et celle du dernier terme ?`,a:R`$$E\big[c_{m-1}(B(t_m)-B(t_{m-1}))\mid\mathcal F_{t_{m-1}}\big]=c_{m-1}\,E\big[B(t_m)-B(t_{m-1})\big]=0$$`,w:R`$c_{m-1}$ est une constante ; l'accroissement futur est indépendant de $\mathcal F_{t_{m-1}}$, donc l'espérance conditionnelle devient une espérance simple, nulle.`},
+{n:'Conclusion',q:R`Conclus. Comment passer de deux dates consécutives à deux dates quelconques $k<m$ ?`,a:R`$E[I_{t_m}\mid\mathcal F_{t_{m-1}}]=I_{t_{m-1}}+0$. Pour $k<m$, on enchaîne avec la tour : $$E[I_{t_m}\mid\mathcal F_{t_k}]=E\big[E[I_{t_m}\mid\mathcal F_{t_{m-1}}]\mid\mathcal F_{t_k}\big]=E[I_{t_{m-1}}\mid\mathcal F_{t_k}]=\cdots=I_{t_k}$$`,w:R`Propriété de la tour, car $\mathcal F_{t_k}\subset\mathcal F_{t_{m-1}}$.`},
+{n:'Cas aléatoire',q:R`Le poly (p. 5) dit que pour un processus simple aléatoire, la propriété de martingale « s'obtient de la même manière ». Qu'est-ce qui change ?`,a:R`Seul le dernier terme change : $$E\big[\phi_{m-1}\,(B(t_m)-B(t_{m-1}))\mid\mathcal F_{t_{m-1}}\big]=\phi_{m-1}\,E\big[B(t_m)-B(t_{m-1})\mid\mathcal F_{t_{m-1}}\big]=0$$`,w:R`$\phi_{m-1}$ est $\mathcal F_{t_{m-1}}$-mesurable (condition (ii)) : il sort comme une constante. L'intégrabilité vient de (i) par Cauchy–Schwarz.`}],
+tr:[{f:R`Écrire que toute l'espérance conditionnelle $E[I_{t_m}\mid\mathcal F_{t_{m-1}}]$ vaut $0$.`,b:R`Non : seul le dernier accroissement a une espérance conditionnelle nulle. Le passé reste, et on obtient $I_{t_{m-1}}$, pas $0$.`},
+{f:R`Le poly écrit, à la 2ᵉ ligne : $c_m\,E\big[B(t_{m+1})-B(t_m)\big]$.`,b:R`Décalage d'indice : c'est le terme isolé à la ligne d'avant, $c_{m-1}\,E\big[B(t_m)-B(t_{m-1})\big]$. Le résultat ($=0$) ne change pas, mais recopie les bons indices.`}]},
+
+{id:'espnulle',t:'Espérance nulle (processus simple aléatoire)',p:'3–4',nt:'42',st:'Cours',src:'Poly p. 3–4 — définition du processus simple aléatoire, posée en question',
+en:SETUP+ALEA+R`<p>L'intégrale stochastique $I_T(X^{(n)})=\sum_{i=0}^{n-1}\phi_i\,\big(B(t_{i+1})-B(t_i)\big)$, parfois appelée intégrale d'Itô discrète, n'est plus normalement distribuée.</p><p>Montrer que son espérance est nulle : $E\big[I_T(X^{(n)})\big]=0$.</p>`,
+but:R`$E\big[I_T(X^{(n)})\big]=0$`,
+cle:R`Conditionner par $\mathcal F_{t_i}$, l'information au début de l'intervalle : $\phi_i$ y est connu, l'accroissement futur ne l'est pas.`,
+s:[
+{n:'Linéarité',q:R`Première étape ? Vérifie que chaque terme a une espérance.`,a:R`$$E[I_T(X^{(n)})]=\sum_{i=0}^{n-1}E\big[\phi_i\,\Delta_iB\big],\qquad E|\phi_i\,\Delta_iB|\le\sqrt{E[\phi_i^2]}\,\sqrt{t_{i+1}-t_i}<\infty$$`,w:R`Linéarité de l'espérance ; intégrabilité par Cauchy–Schwarz grâce à l'hypothèse (i).`},
+{n:'Tour',q:R`Par quelle tribu conditionner chaque terme, et comment l'écrire ?`,a:R`$$E[\phi_i\,\Delta_iB]=E\Big[E\big[\phi_i\,\Delta_iB\mid\mathcal F_{t_i}\big]\Big]$$`,w:R`Propriété de la tour, $E[Y]=E\big[E[Y\mid\mathcal G]\big]$, avec $\mathcal G=\mathcal F_{t_i}$ : le début de l'intervalle, où $\phi_i$ est connu.`},
+{n:'Sortir φ_i',q:R`Que fait-on de $\phi_i$ ?`,a:R`$$E\big[\phi_i\,\Delta_iB\mid\mathcal F_{t_i}\big]=\phi_i\,E\big[\Delta_iB\mid\mathcal F_{t_i}\big]$$`,w:R`Hypothèse (ii) : $\phi_i$ est $\mathcal F_{t_i}$-mesurable, il sort de l'espérance conditionnelle comme une constante.`},
+{n:'Accroissement futur',q:R`Que vaut $E[\Delta_iB\mid\mathcal F_{t_i}]$ ? Conclus.`,a:R`$$E\big[\Delta_iB\mid\mathcal F_{t_i}\big]=E[\Delta_iB]=0\quad\Longrightarrow\quad E[I_T(X^{(n)})]=\sum_i E[\phi_i\cdot 0]=0$$`,w:R`$B$ est brownien pour $(\mathcal F_t)$ : l'accroissement après $t_i$ est indépendant de $\mathcal F_{t_i}$ et centré.`}],
+tr:[{f:R`Justifier la factorisation par « $X$ et $B$ indépendants ».`,b:R`Hypothèse fausse en pratique (pense à $\phi_i=B(t_i)$) et inutile : il suffit que $\phi_i$ soit $\mathcal F_{t_i}$-mesurable et que $B$ soit brownien pour la filtration.`}]},
+
+{id:'iso1',t:'Isométrie discrète — terme E₁',p:'4–5',nt:'43–44',st:'Cours',src:'Poly p. 4 — théorème du cours (isométrie)',
+en:SETUP+ALEA+R`<p><b>Théorème.</b> Soit $I_T(X^{(n)})$ l'intégrale d'Itô, sur une subdivision $\Pi=\{[t_0=0,t_1],\ldots,[t_{n-1},t_n=T]\}$ de l'intervalle de temps $[0,T]$ en sous-intervalles de même longueur, d'un processus simple aléatoire $X^{(n)}$. Alors, on a : $$\operatorname{var}\big[I_T(X^{(n)})\big]=\sum_{i=0}^{n-1}E[\phi_i^2]\,(t_{i+1}-t_i).$$</p><p>Démontrer ce théorème. On développera le carré en un terme $E_1$ (termes diagonaux) et un terme $E_2$ (termes croisés) ; cette carte : le terme $E_1$.</p>`,
+but:R`$$E_1=\sum_{i=0}^{n-1}E[\phi_i^2]\,(t_{i+1}-t_i)$$`,
+cle:R`Carré d'une somme = diagonale + termes croisés. Sur la diagonale, conditionner par $\mathcal F_{t_i}$ et utiliser $E[(\Delta_iB)^2]=t_{i+1}-t_i$.`,
+s:[
+{n:'Variance = moment d’ordre 2',q:R`Pourquoi peut-on remplacer la variance par $E[I_T^2]$ ?`,a:R`$$\operatorname{Var}(I_T(X^{(n)}))=E\big[I_T(X^{(n)})^2\big]-\big(E[I_T(X^{(n)})]\big)^2=E\big[I_T(X^{(n)})^2\big]$$`,w:R`L'espérance est nulle (démonstration précédente).`},
+{n:'Carré d’une somme',q:R`Développe le carré de la somme et nomme les deux termes.`,a:R`$$\Big(\sum_i a_i\Big)^2=\sum_i a_i^2+2\sum_i\sum_{j>i}a_ia_j,\qquad a_i=\phi_i\,\Delta_iB$$ $$E\big[I_T(X^{(n)})^2\big]=E_1+2E_2,\quad E_1=E\Big[\sum_i\phi_i^2(\Delta_iB)^2\Big],\quad E_2=E\Big[\sum_i\sum_{j>i}\phi_i\phi_j\,\Delta_iB\,\Delta_jB\Big]$$`,w:R`Identité algébrique : chaque paire $i\ne j$ apparaît deux fois.`},
+{n:'Linéarité',q:R`Première transformation de $E_1$ ?`,a:R`$$E_1=\sum_{i=0}^{n-1}E\big[\phi_i^2\,(\Delta_iB)^2\big]$$`,w:R`Linéarité de l'espérance (somme finie).`},
+{n:'Conditionner',q:R`Par quoi conditionner, et que sort-on ?`,a:R`$$E_1=\sum_iE\Big[E\big[\phi_i^2(\Delta_iB)^2\mid\mathcal F_{t_i}\big]\Big]=\sum_iE\Big[\phi_i^2\,E\big[(\Delta_iB)^2\mid\mathcal F_{t_i}\big]\Big]$$`,w:R`Tour, puis $\phi_i^2$ est $\mathcal F_{t_i}$-mesurable.`},
+{n:'Moment de l’accroissement',q:R`Que vaut $E[(\Delta_iB)^2\mid\mathcal F_{t_i}]$ ?`,a:R`$$E\big[(\Delta_iB)^2\mid\mathcal F_{t_i}\big]=E\big[(\Delta_iB)^2\big]=\operatorname{Var}(\Delta_iB)=t_{i+1}-t_i$$`,w:R`Accroissement futur indépendant de $\mathcal F_{t_i}$, centré, de variance égale à la durée.`},
+{n:'Résultat',q:R`Conclus sur $E_1$.`,a:R`$$E_1=\sum_{i=0}^{n-1}E[\phi_i^2]\,(t_{i+1}-t_i)$$`,w:R`$t_{i+1}-t_i$ est un nombre : il sort de l'espérance.`}],
+tr:[{f:R`S'arrêter à « si $X$ et $B$ sont indépendants, $E[\phi_i^2(\Delta_iB)^2]=E[\phi_i^2]\,E[(\Delta_iB)^2]$ ».`,b:R`Le poly fait d'abord ce cas particulier, puis le cas général (« en général, lorsque $X$ et $B$ ne sont pas indépendants ») : c'est celui-là qu'il faut rédiger, en conditionnant par $\mathcal F_{t_i}$.`}]},
+
+{id:'iso2',t:'Isométrie discrète — terme E₂',p:'5',nt:'44',st:'Cours',src:'Poly p. 5 — suite de la démonstration du théorème',
+en:SETUP+ALEA+R`<p>Suite de la démonstration de l'isométrie. Montrer que les termes croisés sont nuls : $$E_2=E\Big[\sum_{i=0}^{n-1}\sum_{j>i}\phi_i\phi_j\,\big(B(t_{i+1})-B(t_i)\big)\big(B(t_{j+1})-B(t_j)\big)\Big]=0,$$ puis en déduire l'isométrie $$E\big[I_T(X^{(n)})^2\big]=\sum_{i=0}^{n-1}E[\phi_i^2](t_{i+1}-t_i)=E\int_0^TX^{(n)}(t)^2\,dt.$$</p>`,
+but:R`$E_2=0$, puis l'isométrie.`,
+cle:R`Conditionner par $\mathcal F_{t_j}$, le début du dernier accroissement : tout le reste y est déjà connu.`,
+s:[
+{n:'Ordre des dates',q:R`Que donne $i<j$ sur les dates ?`,a:R`$$i<j\ \Rightarrow\ j\ge i+1\ \Rightarrow\ t_i<t_{i+1}\le t_j<t_{j+1}$$ Les deux intervalles ne se chevauchent pas : $\Delta_iB$ est terminé avant que $\Delta_jB$ ne commence.`,w:R`C'est le sens de « $\inf(j-(i+1))=0$ » dans les notes manuscrites : $j\ge i+1$.`},
+{n:'Choisir la tribu',q:R`Par quelle tribu conditionner chaque terme croisé ?`,a:R`$$E\big[\phi_i\phi_j\,\Delta_iB\,\Delta_jB\big]=E\Big[E\big[\phi_i\phi_j\,\Delta_iB\,\Delta_jB\mid\mathcal F_{t_j}\big]\Big]$$`,w:R`Tour, avec $\mathcal F_{t_j}$ : la date la plus tardive avant le dernier accroissement.`},
+{n:'Ce qui est connu en t_j',q:R`Qu'est-ce qui sort de l'espérance conditionnelle ?`,a:R`$$=E\Big[\phi_i\phi_j\,\Delta_iB\ E\big[\Delta_jB\mid\mathcal F_{t_j}\big]\Big]$$`,w:R`$\phi_i$ (connu en $t_i\le t_j$), $\phi_j$ (connu en $t_j$) et $\Delta_iB$ (terminé en $t_{i+1}\le t_j$) sont $\mathcal F_{t_j}$-mesurables.`},
+{n:'Annulation',q:R`Conclus pour chaque terme, puis pour $E_2$.`,a:R`$$E\big[\Delta_jB\mid\mathcal F_{t_j}\big]=E[\Delta_jB]=0\ \Rightarrow\ E\big[\phi_i\phi_j\,\Delta_iB\,\Delta_jB\big]=0\ \Rightarrow\ E_2=0$$`,w:R`Accroissement futur indépendant de $\mathcal F_{t_j}$ et centré ; $E_2$ est une somme finie de zéros.`},
+{n:'Isométrie',q:R`Assemble $E_1$ et $E_2$.`,a:R`$$E\big[I_T(X^{(n)})^2\big]=E_1+2E_2=\sum_{i=0}^{n-1}E[\phi_i^2](t_{i+1}-t_i)=E\int_0^TX^{(n)}(t)^2\,dt$$`,w:R`$X^{(n)}(t)^2=\phi_i^2$ sur $[t_i,t_{i+1}[$, et Fubini pour échanger $E$ et $\int dt$. Cette quantité est $\|X^{(n)}\|^2_{\varepsilon^2_T}$.`}],
+tr:[
+{f:R`Le poly (et les notes manuscrites) définissent $E_2$ sans le facteur $2$ de la formule de Leibniz.`,b:R`Le développement donne $E\big[I_T^2\big]=E_1+2E_2$. Ici le résultat ne change pas puisque $E_2=0$, mais écris le $2$.`},
+{f:R`Les notes manuscrites (cas indépendant) : « $E[\phi_i\phi_j]+E[\Delta_iB]\,E[\Delta_jB]$ ».`,b:R`C'est un produit, pas une somme : $E[\phi_i\phi_j]\cdot E[\Delta_iB]\cdot E[\Delta_jB]$. Avec un « + », le résultat ne serait pas nul.`},
+{f:R`Conditionner les termes croisés par $\mathcal F_{t_i}$.`,b:R`Ça bloque : en $t_i$, ni $\phi_j$ ni $\Delta_iB$ ne sont connus. On conditionne par la date la plus tardive, $\mathcal F_{t_j}$.`}]},
+
+{id:'exist',t:'Existence de l’intégrale d’Itô',p:'9–10',nt:'45',st:'Cours · partiel 2025',src:'Poly p. 9–10 (idée générale de la preuve) · tombé au partiel du 15/12/2025, question I',
+en:R`<p>Soit $(t_0=0,t_1,\ldots,t_n=T)_{n\in\mathbb N}$ une suite de subdivisions d'un intervalle de temps $[0,T]$, $\forall T\ge0$.</p><p>Soit $X(t)$ un processus pouvant être défini comme la limite d'une suite de processus simples $(X^{(n)}(t))_{n\in\mathbb N}$.</p><p>Soit $I_T(X^{(n)})$ l'intégrale d'Itô de $X^{(n)}$ sur $[0,T]$ en temps discret définie, pour $n\in\mathbb N$ donné, par : $$I_T(X^{(n)})=\sum_{i=0}^{n-1}X^{(n)}(t_i)\big(B(t_{i+1})-B(t_i)\big)$$ où $B(t)$ est un mouvement brownien défini sur un espace de probabilité filtré $(\Omega,\mathcal F,\mathcal F_t,\mathbb P)$ tel que $X(t)$ et $B(t)$ sont $\mathcal F_t$-mesurables.</p><p>Montrer que la suite $(I_T(X^{(n)}))_{n\in\mathbb N}$ admet une limite unique, notée $I_T(X)$, donnée par : $$I_T(X)=\lim_{n\to\infty}I_T(X^{(n)})$$</p><p><i>Cette démo : la partie « la limite existe ».</i></p>`,
+but:R`$$\lim_{n\to\infty}X^{(n)}=X\ \Rightarrow\ \lim_{n\to\infty}I_T(X^{(n)})=I_T(X)$$ en moyenne quadratique.`,
+cle:R`La norme de $\varepsilon^2_T$ est, par l'isométrie, la norme de l'intégrale. Appliquée à $X^{(m)}-X^{(n)}$ : Cauchy pour les intégrandes $\Rightarrow$ Cauchy pour les intégrales $\Rightarrow$ limite par complétude.`,
+s:[
+{n:'Préciser le cadre',q:R`L'énoncé ne précise pas le mode de convergence. Que faut-il poser ?`,a:R`$X\in L^2_T$, approché par une suite de processus simples aléatoires $(X^{(n)})_{n\in\mathbb N}\in\varepsilon^2_T$ qui converge vers $X$ en moyenne quadratique : $$\lim_{n\to\infty}E\int_0^T\big(X^{(n)}(t)-X(t)\big)^2dt=0.$$ But : montrer que $I_T(X^{(n)})$ converge en moyenne quadratique.`,w:R`Remarque 2 du poly : $\varepsilon^2_T$ est dense dans $L^2_T$, donc une telle suite existe toujours.`},
+{n:'Norme et isométrie',q:R`Écris la norme de $X^{(n)}$ dans $\varepsilon^2_T$ et relie-la à l'intégrale.`,a:R`$$\big\|X^{(n)}\big\|^2_{\varepsilon^2_T}=\sum_{i=0}^{n-1}E\Big[\big(X^{(n)}(t_i)\big)^2\Big](t_{i+1}-t_i)=E\Big[\Big(\sum_{i=0}^{n-1}X^{(n)}(t_i)\big(B(t_{i+1})-B(t_i)\big)\Big)^2\Big]=E\big[I_T^2(X^{(n)})\big]$$`,w:R`Définition de la norme de $\varepsilon^2_T$, puis isométrie discrète.`},
+{n:'Appliquer à la différence',q:R`Prends deux suites $X^{(m)}$ et $X^{(n)}$ (partitions uniformes de plus en plus fines). Que vaut $\|X^{(m)}-X^{(n)}\|^2$ ?`,a:R`$$\big\|X^{(m)}-X^{(n)}\big\|^2_{\varepsilon^2_T}=E\big[I_T^2(X^{(m)}-X^{(n)})\big]=E\Big[\Big(\sum_i\big(X^{(m)}(t_i)-X^{(n)}(t_i)\big)\big(B(t_{i+1})-B(t_i)\big)\Big)^2\Big]$$ $$=E\Big[\Big(\sum_iX^{(m)}(t_i)\big(B(t_{i+1})-B(t_i)\big)-\sum_iX^{(n)}(t_i)\big(B(t_{i+1})-B(t_i)\big)\Big)^2\Big]=E\Big[\big(I_T(X^{(m)})-I_T(X^{(n)})\big)^2\Big]$$`,w:R`Étape précédente appliquée au processus simple $X^{(m)}-X^{(n)}$, puis on coupe la somme en deux : c'est la linéarité de $I_T$.`},
+{n:'Cauchy côté intégrandes',q:R`Pourquoi $\|X^{(m)}-X^{(n)}\|^2\to0$ ?`,a:R`La suite $(X^{(n)})$ converge, donc c'est une suite de Cauchy : $$\lim_{m\to\infty,\,n\to\infty}\big\|X^{(m)}-X^{(n)}\big\|^2_{\varepsilon^2_T}=0$$`,w:R`Toute suite convergente est de Cauchy. Si on te demande le détail : $\|X^{(m)}-X^{(n)}\|\le\|X^{(m)}-X\|+\|X-X^{(n)}\|$.`},
+{n:'Cauchy côté intégrales',q:R`Qu'en déduit-on pour $(I_T(X^{(n)}))$ ?`,a:R`$$\lim_{m\to\infty,\,n\to\infty}E\Big[\big(I_T(X^{(m)})-I_T(X^{(n)})\big)^2\Big]=0$$ La suite $(I_T(X^{(n)}))$ est elle aussi une suite de Cauchy.`,w:R`Égalité de l'étape « Appliquer à la différence » : les deux quantités sont égales.`},
+{n:'Complétude',q:R`Pourquoi la suite a-t-elle une limite ?`,a:R`L'espace est complet, donc la suite de Cauchy $(I_T(X^{(n)}))$ admet une limite en moyenne quadratique dès que $X^{(n)}\to X$. Cette limite est une variable aléatoire, notée $U$.`,w:R`Dans un espace complet, toute suite de Cauchy converge. Reste à montrer qu'elle ne dépend pas de la suite choisie : c'est l'unicité.`}],
+tr:[{f:R`Le poly écrit « on sait que $L^2_T$ est complet ».`,b:R`Tu peux reprendre la phrase, mais précise ce qui est utilisé : les $I_T(X^{(n)})$ sont des variables aléatoires, et c'est l'espace $L^2(\Omega)$ (variables de carré intégrable) qui est complet. Les intégrandes, eux, vivent dans $L^2_T$.`},
+{f:R`Appliquer l'isométrie à $X^{(m)}-X^{(n)}$ sans dire pourquoi c'est permis.`,b:R`Pour appliquer l'isométrie discrète, $X^{(m)}-X^{(n)}$ doit être un processus simple : c'est le cas sur la partition la plus fine des deux (partitions uniformes emboîtées).`}]},
+
+{id:'uniq',t:'Unicité de l’intégrale d’Itô',p:'10',nt:'46',st:'Cours · partiel 2025',src:'Poly p. 10 · tombé au partiel du 15/12/2025, question I (unicité)',
+en:R`<p>Suite de la question I. On a montré que, pour toute suite $(X^{(n)})$ de processus simples qui converge vers $X$, la suite $(I_T(X^{(n)}))$ converge dans $L^2(\Omega)$.</p><p>Montrer que cette limite est unique : elle ne dépend pas de la suite de processus simples choisie pour approcher $X$.</p>`,
+but:R`Si $I_T(X^{(n)})\to U$ et $I_T(Y^{(n)})\to V$ avec $X^{(n)},Y^{(n)}\to X$, alors $U=V$.`,
+cle:R`Entrelacer les deux suites d'approximation : la suite mélangée converge, et ses deux sous-suites aussi.`,
+s:[
+{n:'Deux suites',q:R`Que suppose-t-on pour montrer l'unicité ?`,a:R`Soit $(Y^{(n)})$ une autre suite de processus simples qui converge vers $X$. Par l'existence, il existe une v.a. $V$ telle que $\lim_n I_T(Y^{(n)})=V$. On a aussi $\lim_n I_T(X^{(n)})=U$. But : $U=V$.`,w:R`L'existence s'applique à toute suite d'approximation.`},
+{n:'Entrelacer',q:R`Quelle suite construit le prof ?`,a:R`$$Z^{(n)}=\begin{cases}X^{(n)}, & n\text{ pair},\\ Y^{(n)}, & n\text{ impair}.\end{cases}$$`,w:R`On mélange les deux suites terme à terme.`},
+{n:'Z converge',q:R`Pourquoi $I_T(Z^{(n)})$ a-t-il une limite ?`,a:R`$(Z^{(n)})$ converge vers $X$, car ses termes pairs et ses termes impairs y convergent. Par l'existence, il existe $W$ tel que $\lim_n I_T(Z^{(n)})=W$.`,w:R`Une suite dont les termes pairs et impairs tendent vers la même limite converge vers cette limite.`},
+{n:'Sous-suites',q:R`Relie $U$, $V$ et $W$.`,a:R`$\big(I_T(Z^{(2k)})\big)=\big(I_T(X^{(2k)})\big)$ est une sous-suite des deux suites : elle tend vers $U$ et vers $W$.<br>De même $\big(I_T(Z^{(2k+1)})\big)=\big(I_T(Y^{(2k+1)})\big)$ tend vers $V$ et vers $W$.`,w:R`Toute sous-suite d'une suite convergente converge vers la même limite.`},
+{n:'Conclusion',q:R`Conclus.`,a:R`Unicité de la limite dans un espace métrique : $U=W$ et $V=W$, donc $U=V$ (presque sûrement, comme éléments de $L^2(\Omega)$).`,w:R`$L^2(\Omega)$ est un espace métrique : une suite y a au plus une limite.`},
+{n:'Variante directe',q:R`Bonus : une preuve en une ligne avec l'isométrie ?`,a:R`$$\big\|I_T(X^{(n)})-I_T(Y^{(n)})\big\|_{L^2(\Omega)}=\big\|X^{(n)}-Y^{(n)}\big\|\le\big\|X^{(n)}-X\big\|+\big\|X-Y^{(n)}\big\|\to0$$ donc $U-V=0$.`,w:R`Hors poly : isométrie appliquée à $X^{(n)}-Y^{(n)}$, puis inégalité triangulaire. Utile seulement si tu oublies l'entrelacement : au partiel, rédige celle du prof.`}],
+tr:[]},
+
+{id:'edp',ch:'aac',t:'Lemme : EDP de Black et Scholes',p:'2–4',st:'Cours',src:'Poly « Évaluation des actifs contingents », lemme p. 2, preuve p. 3–4',
+en:R`<p>Soit un actif $S$ dont les variations instantanées vérifient, sous la mesure risque-neutre $\tilde P$, $$dS(t)=rS(t)\,dt+\sigma S(t)\,dB(t)\qquad(1)$$ où $r$ est le taux sans risque supposé constant et $\sigma\in\mathbb R^+$ la volatilité de $S$. Soit $f(t,S(t))$ une fonction de classe $C^{1,2}$ donnant, à tout instant $t\ge0$, la valeur d'une option européenne d'échéance $T$ sur $S$.</p><p><b>Lemme (dérivation de l'EDP de Black et Scholes).</b> La fonction $f(t,S(t))$ vérifie l'EDP suivante : $$\frac{\partial f}{\partial t}+rS\frac{\partial f}{\partial S}+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}-rf=0$$ appelée EDP de Black et Scholes. Démontrer ce lemme.</p>`,
+but:R`$$\frac{\partial f}{\partial t}+rS\frac{\partial f}{\partial S}+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}-rf=0$$`,
+cle:R`Le vendeur de l'option se couvre avec $\delta$ unités de $S$. Avec $\delta=\frac{\partial f}{\partial S}$, la position devient sans risque ; le non-arbitrage impose qu'elle rapporte le taux sans risque. On identifie.`,
+s:[
+{n:'Portefeuille',q:R`Quel portefeuille construit l'opérateur qui a vendu l'option ? Écris sa variation.`,a:R`Il achète une quantité $\delta$ de l'actif $S$ avec la prime : $$\Pi=\delta S-f(S,t),\qquad d\Pi=\delta\,dS-df$$`,w:R`Position courte sur l'option plus position longue sur le sous-jacent ; les fonds restants sont placés au taux sans risque.`},
+{n:'Itô sur f',q:R`Écris $df$.`,a:R`$$df(S,t)=\frac{\partial f}{\partial t}\,dt+\frac{\partial f}{\partial S}\,dS+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}\,dt$$`,w:R`Lemme d'Itô, avec $(dS)^2=\sigma^2S^2\,dt$ ($\sigma^2$ est la variance du taux de rendement de $S$).`},
+{n:'Insérer df',q:R`Remplace $df$ dans $d\Pi$.`,a:R`$$d\Pi=\delta\,dS-\frac{\partial f}{\partial t}\,dt-\frac{\partial f}{\partial S}\,dS-\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}\,dt$$`,w:R`Substitution directe.`},
+{n:'Couverture',q:R`Quelle est la partie aléatoire de $d\Pi$, et comment l'annuler ?`,a:R`Partie aléatoire : $\Big(\delta-\frac{\partial f}{\partial S}\Big)dS$. On choisit $\delta=\frac{\partial f}{\partial S}$ : $$d\Pi=-\Big(\frac{\partial f}{\partial t}+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}\Big)dt$$`,w:R`Seuls les termes en $dS$ sont aléatoires. La position est alors sans risque : on dit qu'elle est couverte (« hedgée »).`},
+{n:'Non-arbitrage',q:R`Que doit rapporter une position sans risque ?`,a:R`$$d\Pi=r\,\Pi\,dt$$ où $r$ est le taux sans risque.`,w:R`Si elle rapportait plus, on emprunterait au taux sans risque pour l'acheter ; si elle rapportait moins, on la vendrait pour placer au taux sans risque. Dans les deux cas : profit sans risque, impossible.`},
+{n:'Identifier',q:R`Identifie les deux expressions de $d\Pi$ et conclus.`,a:R`$$-\Big(\frac{\partial f}{\partial t}+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}\Big)dt=r\Big(\frac{\partial f}{\partial S}S-f\Big)dt$$ d'où $$\frac{\partial f}{\partial t}+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}+rS\frac{\partial f}{\partial S}-rf=0$$`,w:R`On remplace $\Pi=\delta S-f$ avec $\delta=\frac{\partial f}{\partial S}$.`}],
+tr:[
+{f:R`Écrire $d\Pi=r\,dt$.`,b:R`Le taux s'applique à la valeur du portefeuille : $d\Pi=r\,\Pi\,dt$. C'est ce $\Pi$ qui fait apparaître $rS\frac{\partial f}{\partial S}-rf$.`},
+{f:R`Mettre la dérive réelle $\mu$ de $S$ dans l'EDP.`,b:R`Avec $\delta=\frac{\partial f}{\partial S}$, tous les termes en $dS$ disparaissent : la dérive de $S$ n'entre jamais dans le calcul. Seul $r$ apparaît, par $d\Pi=r\Pi\,dt$.`}]},
+
+{id:'thaac',ch:'aac',t:'Théorème d’évaluation des actifs contingents',p:'2, 4–5',st:'Cours',src:'Poly « Évaluation des actifs contingents », théorème p. 2, preuve p. 4–5',
+en:R`<p><b>Théorème (évaluation des actifs contingents).</b> Soit $\tilde P$ la mesure de probabilité sous laquelle les variations instantanées de l'actif risqué $S$ vérifient (1) : $dS(t)=rS(t)\,dt+\sigma S(t)\,dB(t)$. Soit $f(t,S(t))$ une fonction de classe $C^{1,2}$ donnant, à tout instant $t\ge0$, la valeur d'une option européenne d'échéance $T$ admettant $S$ comme sous-jacent.</p><p>Alors, le prix de non-arbitrage de l'option en $t_0=0$ est donné par : $$f(0,S(0))=\exp(-rT)\,E_{\tilde P}\big[f(T,S(T))\big]$$ Démontrer ce théorème (on admet le lemme de l'EDP de Black et Scholes).</p>`,
+but:R`$$f(0,S(0))=e^{-rT}E_{\tilde P}\big[f(T,S(T))\big]$$`,
+cle:R`Itô sur $f(t,S(t))$ sous $\tilde P$, puis l'EDP : $d\big[e^{-rt}f\big]$ n'a plus de terme en $dt$. On intègre, on vérifie le critère $L^2$, et l'espérance de l'intégrale d'Itô est nulle.`,
+s:[
+{n:'Itô sous P̃',q:R`Applique le lemme d'Itô à $f(t,S(t))$ avec la dynamique (1).`,a:R`$$df(t,S(t))=\Big(\frac{\partial f}{\partial t}+rS(t)\frac{\partial f}{\partial S}+\frac{\sigma^2S^2(t)}{2}\frac{\partial^2 f}{\partial S^2}\Big)dt+\sigma S(t)\frac{\partial f}{\partial S}\,dB(t)$$`,w:R`On remplace $dS$ par (1) et $(dS)^2$ par $\sigma^2S^2\,dt$.`},
+{n:'Utiliser l’EDP',q:R`Que devient la parenthèse grâce à l'EDP de Black et Scholes ?`,a:R`Elle vaut $rf$ : $$df(t,S(t))-rf(t,S(t))\,dt=\sigma S(t)\frac{\partial f}{\partial S}\,dB(t)$$`,w:R`EDP : $\frac{\partial f}{\partial t}+rS\frac{\partial f}{\partial S}+\frac{\sigma^2S^2}{2}\frac{\partial^2 f}{\partial S^2}=rf$.`},
+{n:'Actualiser',q:R`Comment faire disparaître le terme $-rf\,dt$ ?`,a:R`$$e^{rt}\,d\big[e^{-rt}f(t,S(t))\big]=\sigma S(t)\frac{\partial f}{\partial S}\,dB(t)\iff d\big[e^{-rt}f(t,S(t))\big]=e^{-rt}\sigma S(t)\frac{\partial f}{\partial S}\,dB(t)$$`,w:R`Règle du produit avec $e^{-rt}$, à variation finie : $d\big[e^{-rt}f\big]=e^{-rt}\big(df-rf\,dt\big)$.`},
+{n:'Intégrer',q:R`Passe à la forme intégrale entre $0$ et $T$.`,a:R`$$e^{-rT}f(T,S(T))-f(0,S(0))=\int_0^Te^{-rt}\sigma S(t)\frac{\partial f}{\partial S}\,dB(t)$$`,w:R`Intégration de la différentielle.`},
+{n:'Remplacer S(t)',q:R`Substitue la solution du mouvement brownien géométrique dans l'intégrale.`,a:R`$S(t)=S(0)\exp\Big(\big(r-\frac{\sigma^2}{2}\big)t+\sigma B(t)\Big)$, donc $$e^{-rT}f(T,S(T))-f(0,S(0))=\sigma S(0)\int_0^T\exp\Big(-\frac{\sigma^2}{2}t+\sigma B(t)\Big)\frac{\partial f}{\partial S}\,dB(t)$$`,w:R`Le $e^{-rt}$ compense le $e^{rt}$ de $S(t)$.`},
+{n:'Critère L²',q:R`Vérifie que cette intégrale d'Itô est dans $L^2$.`,a:R`L'intégrande est continu et non anticipant, donc $\mathcal F_t$-adapté. Et $$E\int_0^T\exp\big(-\sigma^2t+2\sigma B(t)\big)\Big(\frac{\partial f}{\partial S}\Big)^2dt=\int_0^Te^{-\sigma^2t}e^{2\sigma^2t}\Big(\frac{\partial f}{\partial S}\Big)^2dt\le A^2\int_0^Te^{\sigma^2t}\,dt<\infty$$`,w:R`$E\big[e^{2\sigma B(t)}\big]=e^{2\sigma^2t}$ ; $\frac{\partial f}{\partial S}$ est bornée par $A$ sur $[0,T]$ (argument du poly).`},
+{n:'Espérance',q:R`Conclus en prenant l'espérance sous $\tilde P$.`,a:R`$X(T)=\int_0^T\exp\big(-\frac{\sigma^2}{2}t+\sigma B(t)\big)\frac{\partial f}{\partial S}\,dB(t)$ est une martingale nulle en $0$ : $$E_{\tilde P}\big[e^{-rT}f(T,S(T))-f(0,S(0))\big]=\sigma S(0)\,E_{\tilde P}[X(T)]=\sigma S(0)\,X(0)=0$$ donc $f(0,S(0))=e^{-rT}E_{\tilde P}\big[f(T,S(T))\big]$.`,w:R`Une $L^2$-intégrale d'Itô est une martingale ; $f(0,S(0))$ est un nombre.`}],
+tr:[
+{f:R`Prendre l'espérance sans vérifier le critère $L^2$.`,b:R`Sans ce contrôle, l'intégrale n'est qu'une martingale locale et son espérance peut ne pas être nulle. Le poly fait le calcul : fais-le aussi.`},
+{f:R`Le poly : « $\frac{\partial f}{\partial S}$ est continue, donc bornée sur $[0,T]$ ».`,b:R`$\frac{\partial f}{\partial S}$ est évaluée en $S(t)$, qui est aléatoire : ce qui fait marcher l'argument, c'est un delta borné (pour un call, $0\le\frac{\partial f}{\partial S}\le1$). Tu peux reprendre la phrase du prof, en sachant d'où vient la borne $A$.`}]},
+
+{id:'callA2',ch:'aac',t:'Prix du call : le terme A₂',p:'6',st:'Cours',src:'Poly « Évaluation des actifs contingents », p. 6',
+en:R`<p>On applique le théorème d'évaluation des actifs contingents à une option d'achat (call) européenne de prix d'exercice $K$ et d'échéance $T$, sous $\tilde P$ : $dS(t)=rS(t)\,dt+\sigma S(t)\,dB(t)$.</p><p>En omettant le coefficient d'actualisation $e^{-rT}$, qui est constant, montrer que $$E_{\tilde P}\big[(S(T)-K)^+\big]=A_1-KA_2$$ puis calculer $A_2$. On note $Z$ une variable aléatoire normale centrée réduite et $N$ sa fonction de répartition.</p>`,
+but:R`$$A_2=\tilde P\big(S(T)>K\big)=N(d_2),\qquad d_2=\frac{\ln\frac{S(0)}{K}+\big(r-\frac{\sigma^2}{2}\big)T}{\sigma\sqrt T}$$`,
+cle:R`Écrire le payoff avec une indicatrice, séparer en deux espérances. $A_2$ est une probabilité : isoler $B(T)$, centrer-réduire, utiliser la symétrie de $N$.`,
+s:[
+{n:'Indicatrice',q:R`Écris le payoff sans partie positive.`,a:R`$$E_{\tilde P}\big[(S(T)-K)^+\big]=E_{\tilde P}\big[(S(T)-K)\mathbf 1_{\{S(T)>K\}}\big]$$`,w:R`$(x)^+=x\,\mathbf 1_{\{x>0\}}$.`},
+{n:'Séparer',q:R`Remplace $S(T)$ et sépare en deux termes.`,a:R`$$=E_{\tilde P}\Big[S(0)e^{(r-\frac{\sigma^2}{2})T+\sigma B(T)}\mathbf 1_{\{S(0)e^{(r-\frac{\sigma^2}{2})T+\sigma B(T)}>K\}}\Big]-K\,E_{\tilde P}\Big[\mathbf 1_{\{S(0)e^{(r-\frac{\sigma^2}{2})T+\sigma B(T)}>K\}}\Big]\triangleq A_1-KA_2$$`,w:R`Solution du mouvement brownien géométrique sous $\tilde P$ ; linéarité de l'espérance.`},
+{n:'Complémentaire',q:R`$A_2$ est une probabilité. Passe au complémentaire et isole $B(T)$.`,a:R`$$A_2=\tilde P\big(S(T)>K\big)=1-\tilde P\Big(\big(r-\frac{\sigma^2}{2}\big)T+\sigma B(T)\le\ln\frac{K}{S(0)}\Big)$$`,w:R`Espérance d'une indicatrice = probabilité ; $\ln$ est croissante.`},
+{n:'Centrer-réduire',q:R`Fais apparaître $Z\sim\mathcal N(0,1)$.`,a:R`$B(T)=\sqrt T\,Z$ : $$A_2=1-\tilde P\Bigg(Z\le\frac{\ln\frac{K}{S(0)}-\big(r-\frac{\sigma^2}{2}\big)T}{\sigma\sqrt T}\Bigg)$$`,w:R`$B(T)\sim\mathcal N(0,T)$ ; on divise par $\sigma\sqrt T>0$, le sens de l'inégalité ne change pas.`},
+{n:'Symétrie',q:R`Conclus.`,a:R`$$A_2=N\Bigg(\frac{\ln\frac{S(0)}{K}+\big(r-\frac{\sigma^2}{2}\big)T}{\sigma\sqrt T}\Bigg)=N(d_2)$$`,w:R`$1-N(x)=N(-x)$, et $-\ln\frac{K}{S(0)}=\ln\frac{S(0)}{K}$.`}],
+tr:[{f:R`Écrire $A_2=N\Big(\frac{\ln\frac{K}{S(0)}-(r-\frac{\sigma^2}{2})T}{\sigma\sqrt T}\Big)$.`,b:R`C'est la probabilité de finir en dehors de la monnaie. Il faut passer par $1-N(x)=N(-x)$ : le signe de tout le numérateur change.`}]},
+
+{id:'callA1',ch:'aac',t:'Prix du call : A₁ par Girsanov, formule de Black et Scholes',p:'6–8',st:'Cours',src:'Poly « Évaluation des actifs contingents », p. 6–8',
+en:R`<p>Suite du calcul du call. On note $L(T)\triangleq\exp\Big(-\frac{\sigma^2}{2}T+\sigma B(T)\Big)$ et $I\triangleq\mathbf 1_{\{S(T)>K\}}$.</p><p>À l'aide du théorème de Girsanov, calculer $A_1=E_{\tilde P}\big[S(T)\mathbf 1_{\{S(T)>K\}}\big]$. En déduire la formule de Black et Scholes pour la valeur d'un call, et interpréter $N(d_1)$ et $N(d_2)$.</p>`,
+but:R`$$C=S(0)N(d_1)-e^{-rT}KN(d_2),\quad d_1=\frac{\ln\frac{S(0)}{K}+\bar\mu T}{\sigma\sqrt T},\quad d_2=\frac{\ln\frac{S(0)}{K}+\tilde\mu T}{\sigma\sqrt T},\quad\tilde\mu=r-\frac{\sigma^2}{2},\ \bar\mu=r+\frac{\sigma^2}{2}$$`,
+cle:R`$S(T)=S(0)e^{rT}L(T)$ : on veut se débarrasser de $L(T)$ pour retrouver une probabilité. Girsanov avec $\theta=\sigma$ : sous la nouvelle mesure $\bar P$, la dérive de $S$ devient $r+\sigma^2$, et $A_1$ se calcule comme $A_2$.`,
+s:[
+{n:'Faire apparaître L(T)',q:R`Écris $A_1$ avec $L(T)$.`,a:R`$$A_1=S(0)e^{rT}\,E_{\tilde P}\Big[L(T)\,\mathbf 1_{\{S(0)\exp((r-\frac{\sigma^2}{2})T+\sigma B(T))>K\}}\Big]=S(0)e^{rT}E_{\tilde P}\big[L(T)\,I\big]$$`,w:R`$S(T)=S(0)e^{(r-\frac{\sigma^2}{2})T+\sigma B(T)}=S(0)e^{rT}L(T)$.`},
+{n:'Forme de Girsanov',q:R`Sous quelle forme doit être $L(T)$ pour appliquer Girsanov ? Avec quel $\theta$ ?`,a:R`$$L(T)=\exp\Big(\int_0^T\theta(t)\,dB(t)-\frac12\int_0^T\theta^2(t)\,dt\Big)$$ C'est le cas avec $\theta(t)=\sigma$.`,w:R`$\theta$ doit vérifier les conditions pour que l'intégrale d'Itô soit définie ; une constante convient.`},
+{n:'Changer de mesure',q:R`Définis la nouvelle mesure $\bar P$ et ce qu'elle donne pour $E_{\tilde P}[L(T)I]$.`,a:R`$$\frac{d\bar P}{d\tilde P}\Big|_{\mathcal F_t}=L(t),\ \forall\,0\le t\le T,\qquad E_{\tilde P}\big[L(T)\,I\big]=E_{\bar P}[I]=\bar P\big(S(T)>K\big)$$`,w:R`$\bar P$ est la mesure équivalente à $\tilde P$ de densité de Radon–Nikodym $L$ : mêmes ensembles de probabilité nulle, $\tilde P(A)=0\iff\bar P(A)=0$.`},
+{n:'Nouveau brownien',q:R`Quel processus est un mouvement brownien sous $\bar P$ ? Réécris la dynamique de $S$.`,a:R`$$\bar B(t)=B(t)-\int_0^t\theta(s)\,ds=B(t)-\sigma t$$ $$dS(t)=rS(t)\,dt+\sigma S(t)\,d\big(\bar B(t)+\sigma t\big)=\big(r+\sigma^2\big)S(t)\,dt+\sigma S(t)\,d\bar B(t)$$`,w:R`Théorème de Girsanov : le changement de mesure équivaut à un changement de dérive.`},
+{n:'S sous P̄',q:R`Donne $S(t)$ sous $\bar P$.`,a:R`$$S(t)=S(0)\exp\Big(\big(r+\frac{\sigma^2}{2}\big)t+\sigma\bar B(t)\Big)\quad\text{sous }\bar P$$`,w:R`Brownien géométrique de dérive $r+\sigma^2$ : exposant $\big(r+\sigma^2-\frac{\sigma^2}{2}\big)t$.`},
+{n:'Calcul de A₁',q:R`Calcule $A_1$.`,a:R`$$A_1=S(0)e^{rT}\,\bar P\big(S(T)>K\big)=S(0)e^{rT}\,N\Bigg(\frac{\ln\frac{S(0)}{K}+\big(r+\frac{\sigma^2}{2}\big)T}{\sigma\sqrt T}\Bigg)=S(0)e^{rT}N(d_1)$$`,w:R`Même calcul que pour $A_2$, avec $r+\frac{\sigma^2}{2}$ à la place de $r-\frac{\sigma^2}{2}$.`},
+{n:'Formule de Black et Scholes',q:R`Assemble le prix du call.`,a:R`$$C=e^{-rT}\big(A_1-KA_2\big)=S(0)N(d_1)-\exp(-rT)\,KN(d_2)$$ avec $d_1=\frac{\ln\frac{S(0)}{K}+\bar\mu T}{\sigma\sqrt T}$, $d_2=\frac{\ln\frac{S(0)}{K}+\tilde\mu T}{\sigma\sqrt T}$, $\tilde\mu=r-\frac{\sigma^2}{2}$, $\bar\mu=r+\frac{\sigma^2}{2}$.`,w:R`Théorème d'évaluation : on remet l'actualisation $e^{-rT}$ omise au début.`},
+{n:'Interprétation',q:R`Que représentent $N(d_1)$ et $N(d_2)$ ?`,a:R`$N(d_1)=\bar P\big(S(T)>K\big)$ : probabilité de finir dans la monnaie sous la mesure forward-neutre.<br>$N(d_2)=\tilde P\big(S(T)>K\big)$ : la même probabilité sous la mesure risque-neutre.<br>Le prix est la différence entre $S(0)$ et la valeur actualisée de $K$, pondérés par la probabilité du même événement sous deux mesures.`,w:R`$\bar P$ s'appelle forward-neutre car $S(0)e^{rT}$, qui multiplie $E_{\tilde P}[L(T)I]$ dans $A_1$, est le prix forward de $S$ à l'échéance $T$.`}],
+tr:[
+{f:R`Le poly écrit $A_1=\bar P(\ldots)=N(\ldots)$.`,b:R`Il manque le facteur $S(0)e^{rT}$ : $A_1=S(0)e^{rT}\,\bar P\big(S(T)>K\big)$. C'est lui qui donne $S(0)N(d_1)$ après actualisation.`},
+{f:R`Garder la dérive $r$ sous $\bar P$.`,b:R`Sous $\bar P$, la dérive de $S$ devient $r+\sigma^2$, donc l'exposant contient $r+\frac{\sigma^2}{2}$. Si on l'oublie, on retrouve $d_2$ au lieu de $d_1$.`}]}
+];
+
+const NAMES={l2:R`Ex. 2 — Appartenance à $L^2_T$`,bdb:R`Ex. 3 — Intégrale de $B_t\,dB_t$`,sin:R`Ex. 4 — Martingale $e^{t/2}\sin(B_t)$`,iso1:R`Isométrie discrète — $E_1$`,iso2:R`Isométrie discrète — $E_2$`};
+Object.assign(NAMES,{callA2:R`Prix du call : le terme $A_2$`,callA1:R`Prix du call : $A_1$ par Girsanov, formule de Black et Scholes`});
+const title=d=>NAMES[d.id]||d.t;
+D.forEach(d=>{d.ch=d.ch||'ito'});
+const CH={ito:{t:'Intégrale d’Itô',sub:'Polycopié « L’intégrale d’Itô » (T. Guillaume) · les 7 démonstrations du cours (p. 3 à 10) · chaque démo part de l’énoncé du prof, puis se reconstruit étape par étape.'},aac:{t:'Évaluation des actifs contingents',sub:'Polycopié « Évaluation des actifs contingents sous une mesure martingale équivalente » (T. Guillaume) · les 4 démonstrations du cours (p. 2 à 8) · chaque démo part de l’énoncé du prof, puis se reconstruit étape par étape.'}};
+const HASH={ito:'ito',aac:'actifs-contingents'};
+
+const KEY='flash-ito-v1';
+let S={k:{},r:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.k&&x.r)S=x}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const cardsOf=di=>{const d=D[di];return[{t:'en',di},...d.s.map((_,i)=>({t:'st',di,i})),...d.tr.map((_,i)=>({t:'tr',di,i}))]};
+const key=c=>D[c.di].id+':'+c.t+(c.t==='en'?'':c.i);
+const inCh=()=>D.map((d,i)=>i).filter(i=>D[i].ch===chap);
+const all=()=>inCh().flatMap(di=>cardsOf(di));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let chap=(location.hash||'').slice(1)===HASH.aac?'aac':'ito';
+let mode='demo',di=D.findIndex(d=>d.ch===chap),Q=cardsOf(di),pos=0,shown=false,armed=false;
+const $=id=>document.getElementById(id);
+const card=$('card');
+
+const tex=el=>{if(window.renderMathInElement){try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}}};
+
+function setMode(m){
+  mode=m;
+  if(m==='demo')Q=cardsOf(di);
+  else if(m==='mix')Q=shuffle(all().filter(c=>c.t!=='en'));
+  else Q=all().filter(c=>S.r[key(c)]);
+  pos=0;shown=false;
+  for(const b of ['demo','mix','rev'])$('m-'+b).setAttribute('aria-pressed',String(b===m));
+  render();
+}
+
+function front(c){
+  const d=D[c.di];
+  if(c.t==='en')return `<p class="src">${d.src}</p><div class="enonce">${d.en}</div>`;
+  const en=`<details class="ctx"${mode!=='demo'?' open':''}><summary>Énoncé</summary><div class="enonce">${d.en}</div></details>`;
+  if(c.t==='tr')return en+`<p class="trapl">Piège repéré dans les notes manuscrites</p><p class="q">${d.tr[c.i].f}</p><p class="hint">Qu'est-ce qui ne va pas, et que faut-il écrire ?</p>`;
+  const s=d.s[c.i];
+  const prev=c.i>0?`<details class="ctx"><summary>Étapes déjà reconstruites (${c.i})</summary><ol>${d.s.slice(0,c.i).map(x=>`<li><b>${x.n}</b><div>${x.a}</div></li>`).join('')}</ol></details>`:'';
+  return en+prev+`<p class="step">Étape ${c.i+1} sur ${d.s.length}</p><p class="q">${s.q}</p>`;
+}
+function back(c){
+  const d=D[c.di];
+  if(c.t==='en')return `<p class="lab">À démontrer</p><div>${d.but}</div><p class="lab">Idée clé</p><div>${d.cle}</div><p class="why"><b>Structure :</b> ${d.s.length} étapes${d.tr.length?` et ${d.tr.length} piège${d.tr.length>1?'s':''} à éviter`:''}.</p>`;
+  if(c.t==='tr')return `<p class="lab">Ce qu'il faut écrire</p><div>${d.tr[c.i].b}</div>`;
+  const s=d.s[c.i];
+  return `<p class="lab">${s.n}</p><div>${s.a}</div><p class="why"><b>Pourquoi :</b> ${s.w}</p>`;
+}
+
+function render(){
+  $('nrev').textContent=all().filter(c=>S.r[key(c)]).length;
+  renderList();
+  if(!Q.length){
+    card.innerHTML=`<div class="done"><h2>Rien à revoir pour l'instant</h2><p>Les cartes que tu marques « À revoir » s'ajoutent ici.</p><div class="acts"><button class="main" id="go-demo">Reprendre une démo</button></div></div>`;
+    $('go-demo').onclick=()=>setMode('demo');return;
+  }
+  if(pos>=Q.length){
+    const st=Q.filter(c=>c.t==='st'),ok=st.filter(c=>S.k[key(c)]).length;
+    const label=mode==='demo'?`Démo terminée : ${title(D[di])}`:'Série terminée';
+    card.innerHTML=`<div class="done"><h2>${label}</h2><p>${ok} étape${ok>1?'s':''} sue${ok>1?'s':''} sur ${st.length}.</p><div class="acts"><button id="again">Recommencer</button>${mode==='demo'&&inCh().indexOf(di)<inCh().length-1?'<button class="main" id="next-demo">Démo suivante</button>':''}</div></div>`;
+    tex(card);
+    $('again').onclick=()=>setMode(mode);
+    if($('next-demo'))$('next-demo').onclick=()=>{const l=inCh();di=l[l.indexOf(di)+1];setMode('demo')};
+    return;
+  }
+  const c=Q[pos],d=D[c.di],kind=c.t==='en'?'Énoncé':c.t==='tr'?'Piège':'Étape';
+  card.innerHTML=`<div class="meta"><b>${title(d)}</b><span>Poly p. ${d.p}${d.nt?' · notes manuscrites p. '+d.nt:''} · ${d.st} · carte ${pos+1}/${Q.length}</span></div>
+  <div class="prog"><i style="width:${(pos/Q.length*100).toFixed(1)}%"></i></div>
+  <div>${front(c)}</div>
+  <div class="board" id="board"${shown?'':' hidden'}>${back(c)}</div>
+  <div class="acts">${pos>0?'<button id="prev">←</button>':''}<span class="sp"></span>
+  ${shown?(c.t==='st'?'<button class="ko" id="ko">À revoir</button><button class="okb" id="ok">Je savais</button>':'<button class="main" id="nx">Suivante</button>'):`<button class="main" id="rv">Retourner la carte</button>`}</div>`;
+  tex(card);
+  if($('prev'))$('prev').onclick=()=>{pos--;shown=false;render()};
+  if($('rv'))$('rv').onclick=reveal;
+  if($('nx'))$('nx').onclick=()=>mark(null);
+  if($('ok'))$('ok').onclick=()=>mark(true);
+  if($('ko'))$('ko').onclick=()=>mark(false);
+  const f=$('ok')||$('nx')||$('rv');if(f&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#card'))f.focus();
+}
+function reveal(){if(pos<Q.length){shown=true;render();const b=$('board');if(b)b.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function mark(v){
+  const c=Q[pos];if(!c)return;const k=key(c);
+  if(v===true){S.k[k]=1;delete S.r[k]}
+  else if(v===false){S.r[k]=1;delete S.k[k]}
+  else if(c.t!=='st'){delete S.r[k]}
+  save();pos++;shown=false;render();
+}
+function renderList(){
+  $('list').innerHTML=inCh().map(i=>{const d=D[i];
+    const n=d.s.length,ok=d.s.filter((_,j)=>S.k[d.id+':st'+j]).length;
+    return `<li><button data-i="${i}" aria-current="${mode==='demo'&&i===di}"><span class="t">${title(d)}</span><span class="m"><span>poly p. ${d.p} · ${d.st}</span><span>${ok}/${n}</span></span><span class="bar"><i style="width:${ok/n*100}%"></i></span></button></li>`}).join('');
+  tex($('list'));
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;di=+b.dataset.i;setMode('demo');card.scrollIntoView({block:'start',behavior:'smooth'})});
+function setChap(c,push){
+  if(!CH[c])c='ito';
+  chap=c;di=inCh()[0];
+  $('sub').textContent=CH[c].sub;
+  $('lh').textContent=`Les ${inCh().length} démonstrations : ${CH[c].t}`;
+  for(const b of document.querySelectorAll('#chaps button'))b.setAttribute('aria-pressed',String(b.dataset.c===c));
+  if(push){try{history.replaceState(null,'','#'+HASH[c])}catch(e){location.hash=HASH[c]}}
+  setMode(mode==='demo'?'demo':mode);
+}
+$('chaps').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b&&b.dataset.c!==chap)setChap(b.dataset.c,true)});
+window.addEventListener('hashchange',()=>{const c=location.hash.slice(1)===HASH.aac?'aac':'ito';if(c!==chap)setChap(c,false)});
+$('m-demo').onclick=()=>setMode('demo');
+$('m-mix').onclick=()=>setMode('mix');
+$('m-rev').onclick=()=>setMode('rev');
+$('reset').onclick=()=>{
+  if(!armed){armed=true;$('reset').textContent='Confirmer : tout effacer';setTimeout(()=>{armed=false;$('reset').textContent='Effacer ma progression'},4000);return}
+  S={k:{},r:{}};save();armed=false;$('reset').textContent='Effacer ma progression';setMode(mode==='rev'?'demo':mode);
+};
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const onCtl=e.target.closest&&e.target.closest('button,summary,a,input,select');
+  if((e.key===' '||e.key==='Enter')&&!onCtl&&!shown){e.preventDefault();reveal();return}
+  if(e.key==='ArrowLeft'&&pos>0){pos--;shown=false;render();return}
+  if(!shown||pos>=Q.length)return;
+  const st=Q[pos].t==='st';
+  if(e.key==='ArrowRight'||e.key==='1')mark(st?true:null);
+  else if(e.key==='2'&&st)mark(false);
+});
+setChap(chap,false);
+}
+</script>
+</body>
+</html>
